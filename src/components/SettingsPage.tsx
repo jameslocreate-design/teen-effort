@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import {
   ArrowLeft, Shield, Lock, Download, PauseCircle, Trash2,
-  EyeOff, MapPin, Eye, KeyRound, Loader2, FileText, ScrollText,
+  EyeOff, MapPin, Eye, KeyRound, Loader2, FileText, ScrollText, User,
 } from "lucide-react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
@@ -51,6 +51,8 @@ const SettingsPage = ({ onBack }: { onBack: () => void }) => {
   const [changingPw, setChangingPw] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [displayName, setDisplayName] = useState("");
+  const [savingName, setSavingName] = useState(false);
 
   const [homeCity, setHomeCity] = useState<string | null>(null);
   const loadHomeCity = () => {
@@ -64,14 +66,36 @@ const SettingsPage = ({ onBack }: { onBack: () => void }) => {
     loadHomeCity();
     supabase
       .from("profiles")
-      .select("privacy_settings")
+      .select("privacy_settings, name, display_name")
       .eq("user_id", user.id)
-      .single()
+      .maybeSingle()
       .then(({ data }) => {
         const ps = (data as any)?.privacy_settings;
         if (ps) setPrivacy({ ...DEFAULT_PRIVACY, ...ps });
+        const existingName = (data as any)?.display_name || (data as any)?.name || "";
+        setDisplayName(existingName);
       });
   }, [user]);
+
+  const handleSaveDisplayName = async () => {
+    if (!user) return;
+    const trimmed = displayName.trim();
+    if (!trimmed) {
+      toast.error("Please enter a display name");
+      return;
+    }
+    setSavingName(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ name: trimmed, display_name: trimmed } as any)
+      .eq("user_id", user.id);
+    setSavingName(false);
+    if (error) toast.error(error.message || "Failed to update display name");
+    else {
+      toast.success("Display name updated");
+      window.dispatchEvent(new Event("profile-updated"));
+    }
+  };
 
   const updatePrivacy = async (next: PrivacySettings) => {
     if (!user) return;
@@ -233,6 +257,27 @@ const SettingsPage = ({ onBack }: { onBack: () => void }) => {
       </header>
 
       <div className="mx-auto max-w-2xl px-4 py-6 space-y-5 pb-24">
+        {/* Profile */}
+        <Section icon={<User className="h-4 w-4" />} title="Profile" desc="Update how your name appears in the app">
+          <div className="space-y-2">
+            <label htmlFor="settings-display-name" className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Display name
+            </label>
+            <Input
+              id="settings-display-name"
+              type="text"
+              placeholder="Your display name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              className="bg-secondary/50"
+            />
+            <Button onClick={handleSaveDisplayName} disabled={savingName || !displayName.trim()} className="w-full h-10 rounded-xl">
+              {savingName ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {savingName ? "Saving..." : "Save Display Name"}
+            </Button>
+          </div>
+        </Section>
+
         {/* Account & Security */}
         <Section icon={<Shield className="h-4 w-4" />} title="Account & Security" desc="Manage your password and account">
           <div className="space-y-2">

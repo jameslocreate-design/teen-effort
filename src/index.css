@@ -6,6 +6,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     /* Light mode — cream & rose */
     --background: 30 30% 97%;          /* warm cream */
     --foreground: 222 30% 12%;
@@ -53,6 +54,7 @@
 
 
   .dark {
+    color-scheme: dark;
     --background: 220 22% 5%;
     --foreground: 214 32% 91%;
     --card: 222 19% 10%;
@@ -88,11 +90,6 @@
 }
 
 @layer base {
-  html {
-    color-scheme: light dark;
-  }
-
-
   * {
     @apply border-border;
   }
@@ -173,6 +170,28 @@
   }
   .itinerary-list > * + * {
     margin-top: 12px;
+  }
+
+  /* Sign in with Apple button (Apple HIG: white fill, black logo & text, no brand tint) */
+  .siwa-button {
+    background-color: #ffffff;
+    color: #000000;
+    border: 1px solid #000000;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    box-shadow: none;
+  }
+  .siwa-button:hover:not(:disabled) {
+    background-color: #ffffff;
+    color: #000000;
+    opacity: 0.92;
+    box-shadow: none;
+  }
+  .dark .siwa-button {
+    border-color: transparent;
   }
 }
 

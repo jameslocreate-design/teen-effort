@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { User, Save, Camera } from "lucide-react";
+import { User, Save, Camera, Calendar } from "lucide-react";
 import { signedUrl } from "@/lib/storage";
 import { pickPhotoNative } from "@/lib/camera";
 import { isAppleUser, APPLE_FALLBACK_NAME } from "@/lib/apple-profile";
@@ -48,12 +48,13 @@ const ProfileSetup = ({ onComplete, onboarding = false }: { onComplete: () => vo
     if (!user) return;
     supabase
       .from("profiles")
-      .select("name, birthday, gender, descriptors, love_language, avatar_url")
+      .select("name, display_name, birthday, gender, descriptors, love_language, avatar_url")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data }) => {
         if (data) {
-          if (data.name) setName(data.name);
+          const existingName = (data as any).display_name || data.name;
+          if (existingName) setName(existingName);
           if (data.birthday) {
             setBirthday(data.birthday);
             setBirthdayLocked(true);
@@ -117,6 +118,7 @@ const ProfileSetup = ({ onComplete, onboarding = false }: { onComplete: () => vo
   };
 
   const genderOptions = ["Male", "Female", "Non-binary", "Prefer not to say"];
+  const todayIso = new Date().toISOString().slice(0, 10);
 
   const handleSave = async () => {
     if (!user) return;
@@ -171,8 +173,8 @@ const ProfileSetup = ({ onComplete, onboarding = false }: { onComplete: () => vo
 
 
   return (
-    <div className="min-h-screen overflow-x-hidden overscroll-none bg-background flex items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-8">
+    <div className={onboarding ? "min-h-screen overflow-x-hidden overscroll-none bg-background flex items-center justify-center px-4 py-8" : "w-full overflow-x-hidden py-4 px-2"}>
+      <div className="w-full max-w-md mx-auto space-y-6">
         <div className="text-center space-y-3">
           {/* Apple onboarding asks only for the required birthday. */}
           {!appleOnboarding && <div className="relative mx-auto w-fit">
@@ -214,7 +216,9 @@ const ProfileSetup = ({ onComplete, onboarding = false }: { onComplete: () => vo
 
         <div className="space-y-4">
           {(!onboarding || !appleUser) && <div>
-            <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2 block">Name</label>
+            <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2 block">
+              {onboarding ? "Name" : "Display name"}
+            </label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -224,16 +228,30 @@ const ProfileSetup = ({ onComplete, onboarding = false }: { onComplete: () => vo
           </div>}
 
           <div>
-            <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2 block">Birthday</label>
-            <Input
-              type="date"
-              value={birthday}
-              onChange={(e) => setBirthday(e.target.value)}
-              placeholder="Your birthday"
-              disabled={birthdayLocked}
-              readOnly={birthdayLocked}
-              className="bg-secondary/50 border-border disabled:opacity-70"
-            />
+            <label htmlFor="profile-birthday" className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2 block">Birthday</label>
+            <div className="relative w-full">
+              <input
+                id="profile-birthday"
+                type="date"
+                value={birthday}
+                onChange={(e) => setBirthday(e.target.value)}
+                placeholder="Your birthday"
+                aria-label="Birthday"
+                min="1900-01-01"
+                max={todayIso}
+                disabled={birthdayLocked}
+                readOnly={birthdayLocked}
+                className={`block w-full min-w-0 h-12 appearance-none rounded-xl border border-border bg-secondary/50 pl-4 pr-11 text-base transition-all duration-200 focus-visible:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-70 [&::-webkit-date-and-time-value]:text-left [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer ${
+                  birthday ? "text-foreground" : "text-transparent"
+                }`}
+              />
+              {!birthday && (
+                <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base text-muted-foreground">
+                  Select your birthday
+                </span>
+              )}
+              <Calendar className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            </div>
             {birthdayLocked && (
               <p className="mt-1.5 text-[11px] text-muted-foreground">
                 Your birthdate is locked and can't be changed. Contact support if it's wrong.

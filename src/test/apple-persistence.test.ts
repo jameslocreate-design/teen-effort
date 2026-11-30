@@ -44,7 +44,7 @@ describe("Apple profile persistence", () => {
   });
   it("accepts an empty Apple name without an error", async () => {
     await persistAppleProfile(user("blank-name"), "", "");
-    expect(mocks.update).toHaveBeenCalledWith({ name: "Apple user", display_name: "Apple user" });
+    expect(mocks.update).toHaveBeenCalledWith({ name: "Friend", display_name: "Friend" });
     expect(console.error).not.toHaveBeenCalled();
   });
   it("preserves a display name edited in the Profile tab", async () => {
@@ -55,6 +55,6 @@ describe("Apple profile persistence", () => {
   it("does not apply another account's pending name", async () => {
     localStorage.setItem("te_pending_apple_name:other-account", JSON.stringify({ names: { full_name: "Other Person", given_name: "Other", family_name: "Person" }, suppliedName: true }));
     await persistAppleProfile(user("isolated-account"));
-    expect(mocks.update).toHaveBeenCalledWith({ name: "Apple user", display_name: "Apple user" });
+    expect(mocks.update).toHaveBeenCalledWith({ name: "Friend", display_name: "Friend" });
   });
 });

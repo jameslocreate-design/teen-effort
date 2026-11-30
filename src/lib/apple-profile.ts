@@ -1,16 +1,19 @@
 import type { User } from "@supabase/supabase-js";
 
-export const APPLE_FALLBACK_NAME = "Apple user";
+export const APPLE_FALLBACK_NAME = "Friend";
 export function isAppleUser(user: Pick<User, "app_metadata" | "identities"> | null) {
   return user?.app_metadata?.provider === "apple" || user?.identities?.some((identity) => identity.provider === "apple") === true;
 }
 export function needsNameStep(hasName: boolean, provider: string) {
   return !hasName && provider !== "apple";
 }
-export function appleNames(user: User, givenName?: string | null, familyName?: string | null) {
-  const given = givenName?.trim() || user.user_metadata.given_name || "";
-  const family = familyName?.trim() || user.user_metadata.family_name || "";
-  const full = [given, family].filter(Boolean).join(" ") || user.user_metadata.full_name || user.user_metadata.name || APPLE_FALLBACK_NAME;
+const clean = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+export function appleNames(user: Pick<User, "user_metadata">, givenName?: string | null, familyName?: string | null) {
+  const meta = user.user_metadata ?? {};
+  const given = clean(givenName) || clean(meta.given_name);
+  const family = clean(familyName) || clean(meta.family_name);
+  const metaFull = clean(meta.full_name) || clean(meta.name);
+  const full = [given, family].filter(Boolean).join(" ") || (metaFull && metaFull !== "Apple user" ? metaFull : "") || APPLE_FALLBACK_NAME;
   return { full_name: full, given_name: given, family_name: family };
 }
 

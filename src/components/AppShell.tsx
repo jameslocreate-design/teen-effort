@@ -132,14 +132,15 @@ const AppShell = () => {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("name, birthday, avatar_url")
+      .select("name, display_name, birthday, avatar_url")
       .eq("user_id", user.id)
-      .single()
+      .maybeSingle()
       .then(async ({ data }) => {
         const provider = isAppleUser(user) ? "apple" : user.app_metadata.provider;
-        const isComplete = !needsNameStep(!!data?.name?.trim(), provider) && !!data?.birthday;
+        const resolvedName = ((data as any)?.display_name || data?.name || "").trim();
+        const isComplete = !needsNameStep(!!resolvedName, provider) && !!data?.birthday;
         setProfileComplete(isComplete);
-        setProfileName(data?.name || (provider === "apple" ? APPLE_FALLBACK_NAME : ""));
+        setProfileName(resolvedName || (provider === "apple" ? APPLE_FALLBACK_NAME : ""));
         if ((data as any)?.avatar_url) {
           setProfileAvatar(await signedUrl("avatars", (data as any).avatar_url));
         }

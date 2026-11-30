@@ -15,7 +15,7 @@ describe("Apple review rules", () => {
     expect(appleNames(user(), "James", "Lo")).toEqual({ full_name: "James Lo", given_name: "James", family_name: "Lo" });
   });
   it("uses an editable fallback when Apple returns a blank name", () => {
-    expect(appleNames(user(), "", null).full_name).toBe("Apple user");
+    expect(appleNames(user(), "", null).full_name).toBe("Friend");
   });
   it("keeps Apple's name on subsequent authorizations without a name", () => {
     expect(appleNames(user({ full_name: "James Lo", given_name: "James", family_name: "Lo" })).full_name).toBe("James Lo");
