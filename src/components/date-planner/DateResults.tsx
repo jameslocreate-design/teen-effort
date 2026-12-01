@@ -15,7 +15,10 @@ interface DateResultsProps {
 
 const DateResults = ({ ideas, partnerLinkId, savingIndex, onAddToCalendar, onSaveForLater, savingForLaterIndex, onGenerateMore }: DateResultsProps) => {
   if (ideas.length === 0) {
-    return <p className="text-center py-8 text-muted-foreground">No ideas generated. Try different filters.</p>;
+    return <div role="status" className="text-center py-8 space-y-2">
+      <h2 className="font-display text-xl text-foreground">No dates match this combination</h2>
+      <p className="text-sm text-muted-foreground">Try removing a filter or choosing a wider budget to find something you’ll both enjoy.</p>
+    </div>;
   }
 
   return (

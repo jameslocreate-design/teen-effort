@@ -28,3 +28,7 @@
 - [ ] Verify physical iPhone widget rendering — requires the user's Xcode rebuild/device.
 - [ ] Verify a real planned-date checklist end-to-end — requesting user's account has no accepted partner link/calendar dates.
 - [ ] Verify successful live nearby suggestions — Google Maps live verification requires an authorized deployed origin.
+# At Home and Seasonal date filters
+- [ ] Add combinable filters, season-aware server validation, and friendly empty results.
+- [ ] Persist and backfill date tags across saved ideas, roulette, votes, and calendar.
+- [ ] Test filter rules and verify the signed-in generation/save flow; deploy date generation.

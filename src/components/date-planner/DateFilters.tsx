@@ -15,6 +15,7 @@ import {
 
 const costOptions = [
   { value: "Free", label: "Free", icon: CircleDollarSign },
+  { value: "Under $10", label: "Under $10", icon: Banknote },
   { value: "$25 or less", label: "$25 or less", icon: Banknote },
   { value: "$25-$50", label: "$25–$50", icon: Wallet },
   { value: "$50+", label: "$50+", icon: Gem },
@@ -24,6 +25,11 @@ const locationOptions = [
   { value: "Indoor", label: "Indoor", icon: Home },
   { value: "Outdoor", label: "Outdoor", icon: TreePine },
   { value: "Both indoor and outdoor", label: "Mix", icon: Building2 },
+];
+
+const dateOptions = [
+  { value: "at_home", label: "At Home", icon: Home },
+  { value: "seasonal", label: "Seasonal", icon: Snowflake },
 ];
 
 const activityOptions = [
@@ -149,6 +155,7 @@ const DateFilters = ({ filters, onFilterChange }: DateFiltersProps) => {
   return (
     <div className="space-y-8">
       <FilterGroup label="Budget Range" options={costOptions} selected={filters.cost} onSelect={onFilterChange("cost")} multi />
+      <FilterGroup label="Date Options" options={dateOptions} selected={filters.dateOptions ?? null} onSelect={onFilterChange("dateOptions")} multi />
       <FilterGroup label="Environment" options={locationOptions} selected={filters.location} onSelect={onFilterChange("location")} variant="card" multi />
       <FilterGroup label="The Vibe" options={activityOptions} selected={filters.activity} onSelect={onFilterChange("activity")} multi />
       {showFunActivities && (

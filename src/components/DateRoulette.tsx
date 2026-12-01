@@ -26,6 +26,8 @@ interface RouletteIdea {
   yelp_url: string | null;
   yelp_rating: number | null;
   yelp_review_count: number | null;
+  at_home: boolean;
+  season: string;
 }
 
 const DateRoulette = () => {
@@ -120,6 +122,7 @@ const DateRoulette = () => {
     const { error } = await supabase.from("calendar_entries").insert({
       partner_link_id: linkId, added_by: user.id,
       date: format(tomorrow, "yyyy-MM-dd"), title: idea.title,
+      at_home: idea.at_home, season: idea.season,
       description: idea.description || null, estimated_cost: idea.estimated_cost || null,
       duration: idea.duration || null, vibe: idea.vibe || null,
       yelp_url: idea.yelp_url || null, yelp_rating: idea.yelp_rating || null,

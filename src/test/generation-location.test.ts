@@ -16,6 +16,18 @@ beforeEach(() => {
   vi.stubGlobal("fetch", mocks.fetch);
 });
 describe("fresh privacy-aware date generation", () => {
+  it("generates At Home without location access or leaking old coordinates", async () => {
+    mocks.coords.mockRejectedValue(new Error("denied"));
+    await generateDateIdeas({ ...filters, dateOptions: ["at_home", "seasonal"], cost: ["Under $10"] });
+    expect(mocks.coords).not.toHaveBeenCalled();
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(mocks.fetch.mock.calls[0][1].body);
+    expect(body.dateOptions).toEqual(["at_home", "seasonal"]);
+    expect(body.cost).toEqual(["Under $10"]);
+    expect(body.latitude).toBeNull();
+    expect(body.longitude).toBeNull();
+    expect(body.localDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
   it("replaces stale Cincinnati coordinates and rounds before all outbound requests", async () => {
     await generateDateIdeas(filters);
     expect(mocks.coords).toHaveBeenCalledWith({ fresh: true, timeout: 12000 });

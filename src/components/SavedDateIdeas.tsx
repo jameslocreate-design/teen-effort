@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CalendarPlus, Dices, Trash2, Bookmark, Clock, DollarSign, Sparkles, Star, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import type { DateIdea } from "@/lib/date-planner";
+import { normalizeSeason } from "../../supabase/functions/_shared/date-options";
 
 interface SavedIdea {
   id: string;
@@ -18,6 +19,8 @@ interface SavedIdea {
   yelp_review_count: number | null;
   yelp_url: string | null;
   created_at: string;
+  at_home: boolean;
+  season: string;
 }
 
 interface SavedDateIdeasProps {
@@ -71,6 +74,7 @@ const SavedDateIdeas = ({ onAddToCalendar, refreshKey }: SavedDateIdeasProps) =>
     rating: saved.yelp_rating ?? undefined,
     review_count: saved.yelp_review_count ?? undefined,
     url: saved.yelp_url ?? undefined,
+    at_home: saved.at_home, season: normalizeSeason(saved.season),
   });
 
   const handleAddToRoulette = async (saved: SavedIdea) => {
@@ -78,6 +82,7 @@ const SavedDateIdeas = ({ onAddToCalendar, refreshKey }: SavedDateIdeasProps) =>
     const { error } = await supabase.from("roulette_date_ideas").insert({
       user_id: user.id,
       title: saved.title,
+      at_home: saved.at_home, season: saved.season,
       description: saved.description,
       estimated_cost: saved.estimated_cost,
       duration: saved.duration,

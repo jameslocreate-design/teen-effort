@@ -130,6 +130,7 @@ export type Database = {
       calendar_entries: {
         Row: {
           added_by: string
+          at_home: boolean
           created_at: string
           date: string
           description: string | null
@@ -142,6 +143,7 @@ export type Database = {
           longitude: number | null
           partner_link_id: string
           photo_urls: string[] | null
+          season: string
           title: string
           user_rating: number | null
           vibe: string | null
@@ -151,6 +153,7 @@ export type Database = {
         }
         Insert: {
           added_by: string
+          at_home?: boolean
           created_at?: string
           date: string
           description?: string | null
@@ -163,6 +166,7 @@ export type Database = {
           longitude?: number | null
           partner_link_id: string
           photo_urls?: string[] | null
+          season?: string
           title: string
           user_rating?: number | null
           vibe?: string | null
@@ -172,6 +176,7 @@ export type Database = {
         }
         Update: {
           added_by?: string
+          at_home?: boolean
           created_at?: string
           date?: string
           description?: string | null
@@ -184,6 +189,7 @@ export type Database = {
           longitude?: number | null
           partner_link_id?: string
           photo_urls?: string[] | null
+          season?: string
           title?: string
           user_rating?: number | null
           vibe?: string | null
@@ -287,29 +293,35 @@ export type Database = {
       }
       date_votes: {
         Row: {
+          at_home: boolean
           created_at: string
           id: string
           idea_data: Json
           idea_hash: string
           partner_link_id: string
+          season: string
           user_id: string
           vote: string
         }
         Insert: {
+          at_home?: boolean
           created_at?: string
           id?: string
           idea_data: Json
           idea_hash: string
           partner_link_id: string
+          season?: string
           user_id: string
           vote: string
         }
         Update: {
+          at_home?: boolean
           created_at?: string
           id?: string
           idea_data?: Json
           idea_hash?: string
           partner_link_id?: string
+          season?: string
           user_id?: string
           vote?: string
         }
@@ -702,11 +714,13 @@ export type Database = {
       }
       roulette_date_ideas: {
         Row: {
+          at_home: boolean
           created_at: string
           description: string | null
           duration: string | null
           estimated_cost: string | null
           id: string
+          season: string
           title: string
           user_id: string
           vibe: string | null
@@ -715,11 +729,13 @@ export type Database = {
           yelp_url: string | null
         }
         Insert: {
+          at_home?: boolean
           created_at?: string
           description?: string | null
           duration?: string | null
           estimated_cost?: string | null
           id?: string
+          season?: string
           title: string
           user_id: string
           vibe?: string | null
@@ -728,11 +744,13 @@ export type Database = {
           yelp_url?: string | null
         }
         Update: {
+          at_home?: boolean
           created_at?: string
           description?: string | null
           duration?: string | null
           estimated_cost?: string | null
           id?: string
+          season?: string
           title?: string
           user_id?: string
           vibe?: string | null
@@ -744,12 +762,14 @@ export type Database = {
       }
       saved_date_ideas: {
         Row: {
+          at_home: boolean
           created_at: string
           description: string | null
           distance_miles: string | null
           duration: string | null
           estimated_cost: string | null
           id: string
+          season: string
           title: string
           user_id: string
           vibe: string | null
@@ -758,12 +778,14 @@ export type Database = {
           yelp_url: string | null
         }
         Insert: {
+          at_home?: boolean
           created_at?: string
           description?: string | null
           distance_miles?: string | null
           duration?: string | null
           estimated_cost?: string | null
           id?: string
+          season?: string
           title: string
           user_id: string
           vibe?: string | null
@@ -772,12 +794,14 @@ export type Database = {
           yelp_url?: string | null
         }
         Update: {
+          at_home?: boolean
           created_at?: string
           description?: string | null
           distance_miles?: string | null
           duration?: string | null
           estimated_cost?: string | null
           id?: string
+          season?: string
           title?: string
           user_id?: string
           vibe?: string | null
@@ -1124,6 +1148,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      infer_date_tags: {
+        Args: { _description: string; _title: string; _url?: string }
+        Returns: Json
       }
       list_my_blocked_users: {
         Args: never

@@ -86,6 +86,7 @@ const SwipeDates = () => {
       user_id: user.id,
       idea_hash: ideaHash,
       idea_data: idea as any,
+      at_home: idea.at_home ?? false, season: idea.season ?? "year_round",
       vote,
     });
 

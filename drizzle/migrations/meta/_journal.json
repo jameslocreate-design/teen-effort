@@ -50,6 +50,13 @@
       "when": 1793646320584,
       "tag": "0006_apple_authorization_tokens_and_display_name",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796098856576,
+      "tag": "0007_tag_date_ideas_home_and_season",
+      "breakpoints": true
     }
   ]
 }

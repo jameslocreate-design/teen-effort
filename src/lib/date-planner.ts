@@ -1,6 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrentCoords } from "@/lib/geo";
 import { recentVenueNames } from "../../supabase/functions/_shared/venue-variety";
+import type { Season } from "../../supabase/functions/_shared/date-options";
+import { format } from "date-fns";
 
 export interface DateIdea {
   title: string;
@@ -15,9 +17,12 @@ export interface DateIdea {
   /** True when no live venue data was available — idea is an activity type in the user's own city, not a verified place. */
   fallback?: boolean;
   venue_name?: string | null;
+  at_home?: boolean;
+  season?: Season;
 }
 
 export interface DateFilters {
+  dateOptions?: string[] | null;
   cost: string[] | null;
   location: string[] | null;
   activity: string[] | null;
@@ -51,6 +56,8 @@ export async function generateDateIdeas(filters: DateFilters): Promise<DateIdea[
   // Every generation refreshes position; apply privacy before either outbound
   // geocoder or venue lookup, including Smart Recommendations and Swipe Dates.
   let coords;
+  const atHome = filters.dateOptions?.includes("at_home");
+  if (!atHome) {
   try { coords = await getCurrentCoords({ fresh: true, timeout: 12000 }); }
   catch { throw new Error("Couldn't refresh your location. Allow location access and try again."); }
   let approximate = false;
@@ -61,6 +68,9 @@ export async function generateDateIdeas(filters: DateFilters): Promise<DateIdea[
   }
   const round = (value: number) => approximate ? Math.round(value * 100) / 100 : value;
   filters = { ...filters, latitude: round(coords.latitude), longitude: round(coords.longitude) };
+  } else {
+    filters = { ...filters, latitude: null, longitude: null };
+  }
 
   // Resolve the city on the device as a backup, so the server never has to guess.
   let city: string | undefined;
@@ -87,7 +97,7 @@ export async function generateDateIdeas(filters: DateFilters): Promise<DateIdea[
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ ...filters, includeEating, city, recentVenues }),
+    body: JSON.stringify({ ...filters, includeEating, city, recentVenues, localDate: format(new Date(), "yyyy-MM-dd") }),
   });
 
   if (!resp.ok) {

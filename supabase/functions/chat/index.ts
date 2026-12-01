@@ -1,3 +1,6 @@
+import { streamChatCompletion } from "npm:@lovable.dev/ai-gateway@0.1.19";
+import type {} from "../_shared/ai-gateway/models.d.ts";
+import { currentSeason, trustedLocalDate, matchingActivities, materializeActivity, dateTags } from "../_shared/date-options.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { checkAndIncrementUsage } from "../_shared/usage-limits.ts";
 import { buildVenueSearchUrl } from "../_shared/venue-links.ts";
@@ -257,14 +260,21 @@ serve(async (req) => {
     const cuisine = sanitizeUserText(body.cuisine, 200);
     const funActivity = sanitizeUserText(body.funActivity, 200);
     const clientCity = typeof body.city === "string" ? sanitizeUserText(body.city, 80) : undefined;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    const selectedOptions = Array.isArray(body.dateOptions) ? body.dateOptions.filter((v: unknown) => v === "at_home" || v === "seasonal") : [];
+    const atHome = selectedOptions.includes("at_home");
+    const constrained = selectedOptions.length > 0;
+    const season = currentSeason(trustedLocalDate(body.localDate));
+    const eligible = constrained ? matchingActivities({ ...body, dateOptions: selectedOptions }, season) : [];
+    if (constrained && eligible.length === 0) {
+      return new Response(JSON.stringify({ ideas: [], empty_reason: "no_matching_filters" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     const hasLocation = validCoordinates(latitude, longitude);
 
     // Determine search radius from "distance" filter (miles → meters)
     const radiusMeters = searchRadiusMeters(body.distance);
-    if (!hasLocation) {
+    if (!hasLocation && !atHome) {
       return new Response(JSON.stringify({ error: "Allow location access and try again so we can find nearby places." }),
         { status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -304,7 +314,7 @@ serve(async (req) => {
     }
 
     let venues: OsmVenue[] = [];
-    if (hasLocation) {
+    if (hasLocation && !constrained) {
       // Google Maps first (reliable), free OpenStreetMap services as backup
       venues = await searchGooglePlaces(latitude, longitude, radiusMeters);
       console.log(`Google Places returned ${venues.length} venues within ${radiusMeters}m`);
@@ -316,7 +326,7 @@ serve(async (req) => {
 
     // Reverse-geocode for the city label
     let cityLabel = "";
-    if (hasLocation) {
+    if (hasLocation && !atHome) {
       try {
         const geo = await fetch(
           `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10`,
@@ -344,7 +354,7 @@ serve(async (req) => {
     // user's city, the AI suggests activity types in THAT city only — never a
     // different city — and each idea links to a Google Maps search there.
     const cityFallback = topVenues.length === 0 && !!cityLabel;
-    if (!topVenues.length && !cityFallback) {
+    if (!constrained && !topVenues.length && !cityFallback) {
       return new Response(JSON.stringify({ error: "We couldn't verify nearby places right now. Please try again or widen your distance filter." }),
         { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -361,7 +371,7 @@ serve(async (req) => {
         ? `\n\nThe user is somewhere nearby the venue list above; suggest only those nearby venues. Never default to San Francisco.`
         : "";
 
-    const prompt = `${SAFETY_PROMPT}
+    const venuePrompt = `${SAFETY_PROMPT}
 
 You are a creative date planner for a 13+ audience. Generate exactly 3 unique, specific date ideas based on these preferences:
 
@@ -390,28 +400,44 @@ For each idea, respond ONLY with valid JSON — no markdown, no code fences, no 
     "duration": "e.g. 2-3 hours",
     "vibe": "one word mood like Romantic, Adventurous, Cozy",
     "venue_name": "EXACT venue name from the list above; if no list but a city is provided, the exact real place name you suggest, without activity words or city. Use null only for a generic activity with no specific venue.",
+    "at_home": false,
+    "season": "fall, winter, spring, summer, or year_round, according to the activity itself",
     "website_url": "Official venue website if you know it for certain — otherwise null. NOT Yelp, NOT TripAdvisor, NOT a Google search."
   }
 ]`;
 
-    const callAI = async (extra: string): Promise<Response> => fetch(
-      "https://ai.gateway.lovable.dev/v1/chat/completions",
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
-          temperature: 1,
-          messages: [
-            { role: "system", content: `You are a date planning assistant. ${SAFETY_PROMPT} Always respond with valid JSON arrays only. No markdown formatting.` },
-            { role: "user", content: prompt + extra },
-          ],
-        }),
-      },
-    );
+    const prompt = constrained ? `${SAFETY_PROMPT}
+Select up to 3 different activities from this already-filtered catalog. The current season is ${season}.
+${atHome ? "At Home is mandatory: no travel, venues, tickets, shopping, or leaving the residence." : "Activities outside home must stay in the user's city."}
+Respect all selected filters. Never substitute a different activity. Output ONLY a JSON array of objects with activity_id.
+Preferences: ${sanitizeUserText(JSON.stringify({ cost: body.cost, location: body.location, activity: body.activity, mood: body.mood, cuisine: body.cuisine, timeRange: body.timeRange }), 1500)}
+Catalog: ${JSON.stringify(eligible)}
+Example format: [{"activity_id":"games"}]` : venuePrompt;
+
+    const callAI = async (extra: string): Promise<string> => {
+      const stream = await streamChatCompletion({
+        model: "google/gemini-3-flash-preview",
+        temperature: 1,
+        messages: [
+          { role: "system", content: `You are a date planning assistant. ${SAFETY_PROMPT} Always respond with valid JSON arrays only. No markdown formatting.` },
+          { role: "user", content: prompt + extra },
+        ],
+      });
+      let text = "";
+      for await (const event of stream) {
+        if ("choices" in event) text += event.choices?.[0]?.delta?.content || "";
+      }
+      return text;
+    };
 
     const enrich = async (idea: any) => {
       if (!idea || typeof idea !== "object") return null;
+      if (constrained) {
+        const option = eligible.find(option => option.id === idea.activity_id);
+        if (!option || (!option.at_home && !cityLabel)) return null;
+        const result = materializeActivity(option, cityLabel);
+        return option.at_home ? result : { ...result, url: buildVenueSearchUrl(option.title, cityLabel) };
+      }
       const matched = matchVerifiedVenue(idea.venue_name, topVenues, radiusMeters);
       if (!matched) {
         // Same-city fallback: no verified venue list, so keep only generic
@@ -428,7 +454,7 @@ For each idea, respond ONLY with valid JSON — no markdown, no code fences, no 
           description: `Search for ${activity.toLowerCase()} spots in ${cityLabel} and pick one you both like. Check current opening hours before you go.`,
           estimated_cost: String(idea.estimated_cost || ""), duration: String(idea.duration || ""),
           vibe: String(idea.vibe || ""), venue_name: null, distance_miles: "", url: buildVenueSearchUrl(activity, cityLabel),
-          fallback: true,
+          fallback: true, ...dateTags(rawTitle, "", true),
         };
       }
       const locality = matched.city || cityLabel;
@@ -440,6 +466,7 @@ For each idea, respond ONLY with valid JSON — no markdown, no code fences, no 
         title: `${matched.name}${where}`,
         description: `Spend time together at ${matched.name}${where}. Check current opening hours and any booking requirements before you go.`,
         estimated_cost: String(idea.estimated_cost || ""), duration: String(idea.duration || ""),
+        ...dateTags(String(idea.title || ""), String(idea.description || ""), true),
         vibe: String(idea.vibe || ""), venue_name: matched.name, distance_miles: formatMiles(matched.distance_miles), url,
       };
     };
@@ -447,25 +474,11 @@ For each idea, respond ONLY with valid JSON — no markdown, no code fences, no 
     const ignore = [cityLabel, ...cityLabel.split(",").map((x) => x.trim())].filter(Boolean);
     let ideas: any[] = [];
     for (let attempt = 0; attempt < 2; attempt++) {
-      const response = await callAI(attempt === 0 ? "" :
-        cityFallback
-          ? `\n\nYour previous answer failed validation. Suggest only generic ACTIVITY TYPES in ${cityLabel} — no business names, no other cities — and keep everything wholesome, alcohol-free and non-physical.`
-          : "\n\nYour previous answer failed venue or safety validation. Use only EXACT names from the verified venue list and completely wholesome, alcohol-free, non-physical activities.");
-      if (!response.ok) {
-        if (response.status === 429) {
-          return new Response(JSON.stringify({ error: "Too many requests. Please wait a moment." }),
-            { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-        }
-        if (response.status === 402) {
-          return new Response(JSON.stringify({ error: "AI credits exhausted." }),
-            { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-        }
-        console.error("AI gateway error:", response.status, await response.text());
-        return new Response(JSON.stringify({ error: "AI service error" }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      }
-      const data = await response.json();
-      const raw = data.choices?.[0]?.message?.content || "[]";
+      const raw = await callAI(attempt === 0 ? "" : constrained
+        ? "\nYour previous answer failed validation. Return only eligible activity_id values from the catalog."
+        : cityFallback
+          ? `\nYour previous answer failed validation. Suggest only generic ACTIVITY TYPES in ${cityLabel}, no business names or other cities.`
+          : "\nYour previous answer failed validation. Use only exact verified venue names and safe activities.");
       let parsed: any[] = [];
       try {
         const p = JSON.parse(raw.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim());
@@ -474,14 +487,16 @@ For each idea, respond ONLY with valid JSON — no markdown, no code fences, no 
       const enriched = (await Promise.all(parsed.slice(0, 3).map(enrich))).filter((idea) => idea !== null);
       // Fallback ideas share venue_name null — dedupe those by title instead
       const unique = enriched.filter((idea, index) => enriched.findIndex(other => (other.venue_name ?? other.title) === (idea.venue_name ?? idea.title)) === index);
-      const expected = cityFallback ? 3 : Math.min(3, topVenues.length);
+      const expected = constrained ? Math.min(3, eligible.filter(option => option.at_home || cityLabel).length) : cityFallback ? 3 : Math.min(3, topVenues.length);
       if (unique.length === expected && isSafe(parsed, ignore) && isSafe(unique, ignore)) { ideas = unique; break; }
       console.warn(`Safety check failed (attempt ${attempt + 1}):`, findMatureTerms(enriched, ignore).join(", "));
     }
 
     // Fallback: keep only safe ideas, fill the rest with wholesome defaults. Never return failed output.
     if (ideas.length === 0) {
-      if (cityFallback) {
+      if (constrained) {
+        ideas = (await Promise.all(shuffle(eligible).map(option => enrich({ activity_id: option.id })))).filter(idea => idea && isSafe(idea, ignore)).slice(0, 3);
+      } else if (cityFallback) {
         // Static same-city activity ideas — no business names, only the user's
         // city. Rotate through a larger pool so repeat generations differ.
         const activityPool = [
@@ -493,7 +508,7 @@ For each idea, respond ONLY with valid JSON — no markdown, no code fences, no 
           title: `${activity} in ${cityLabel}`,
           description: `Search for ${activity.toLowerCase()} spots in ${cityLabel} and pick one you both like. Check current opening hours before you go.`,
           estimated_cost: "Varies", duration: "1-2 hours", vibe: "Relaxed",
-          venue_name: null, distance_miles: "", url: buildVenueSearchUrl(activity, cityLabel), fallback: true,
+          venue_name: null, distance_miles: "", url: buildVenueSearchUrl(activity, cityLabel), fallback: true, ...dateTags(activity, "", true),
         }));
       } else {
         const defaults = await Promise.all(shuffle(topVenues).map(venue => enrich({ venue_name: venue.name, estimated_cost: "Check venue pricing", duration: "1-2 hours", vibe: "Relaxed" })));

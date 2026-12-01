@@ -96,6 +96,7 @@ const SmartRecommendations = () => {
       const { error } = await supabase.from("saved_date_ideas").insert({
         user_id: user.id, title: idea.title, description: idea.description,
         estimated_cost: idea.estimated_cost, duration: idea.duration, vibe: idea.vibe,
+        at_home: idea.at_home ?? false, season: idea.season ?? "year_round",
         distance_miles: idea.distance_miles, yelp_url: idea.url || null,
         yelp_rating: idea.rating ?? null, yelp_review_count: idea.review_count ?? null,
       });
@@ -138,6 +139,7 @@ const SmartRecommendations = () => {
         title: selectedIdea.title, description: selectedIdea.description,
         estimated_cost: selectedIdea.estimated_cost, duration: selectedIdea.duration,
         vibe: selectedIdea.vibe, yelp_url: selectedIdea.url || null,
+        at_home: selectedIdea.at_home ?? false, season: selectedIdea.season ?? "year_round",
         yelp_rating: selectedIdea.rating ?? null, yelp_review_count: selectedIdea.review_count ?? null,
       });
       if (error) throw error;

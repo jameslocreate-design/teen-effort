@@ -115,7 +115,7 @@ const DatePlanner = () => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
-  const hasAnyFilter = filters.cost?.length || filters.location?.length || filters.activity?.length || filters.distance?.length || filters.timeRange || filters.cuisine?.length;
+  const hasAnyFilter = filters.dateOptions?.length || filters.cost?.length || filters.location?.length || filters.activity?.length || filters.distance?.length || filters.timeRange || filters.cuisine?.length;
 
   const handleGenerate = async () => {
     setIsLoading(true);
@@ -162,9 +162,10 @@ const DatePlanner = () => {
       event_time: selectedTime || null, title: selectedIdea.title,
       description: selectedIdea.description, estimated_cost: selectedIdea.estimated_cost,
       duration: selectedIdea.duration, vibe: selectedIdea.vibe,
+      at_home: selectedIdea.at_home ?? false, season: selectedIdea.season ?? "year_round",
       yelp_url: selectedIdea.url || null, yelp_rating: selectedIdea.rating || null,
       yelp_review_count: selectedIdea.review_count || null,
-      latitude: filters.latitude, longitude: filters.longitude,
+      latitude: selectedIdea.at_home ? null : filters.latitude, longitude: selectedIdea.at_home ? null : filters.longitude,
     });
     if (error) toast.error("Failed to save to calendar");
     else {
@@ -190,6 +191,7 @@ const DatePlanner = () => {
       estimated_cost: idea.estimated_cost,
       duration: idea.duration,
       vibe: idea.vibe,
+      at_home: idea.at_home ?? false, season: idea.season ?? "year_round",
       distance_miles: idea.distance_miles,
       yelp_rating: idea.rating || null,
       yelp_review_count: idea.review_count || null,
