@@ -1,3 +1,5 @@
+import { shuffleVenues } from "./venue-variety.ts";
+
 export type Season = "fall" | "winter" | "spring" | "summer" | "year_round";
 export function normalizeSeason(value: unknown): Season {
   return value === "fall" || value === "winter" || value === "spring" || value === "summer" ? value : "year_round";
@@ -52,18 +54,53 @@ export const DATE_ACTIVITIES: ActivityOption[] = [
   make("ornaments", "Painting ornaments at home", "Paint paper or cardboard ornaments at home using supplies you already own.", "winter", 0, creative),
   make("pajamas", "Pajama movie night at home", "Enjoy an age-appropriate winter movie at home in your favorite pajamas, with snacks already in the pantry.", "winter", 0, relaxed, 120),
   make("snowflakes", "Paper snowflakes at home", "Make a winter paper-snowflake garland together at home using spare paper.", "winter", 0, creative),
+  make("wintercocoa", "Winter hot chocolate tasting at home", "Mix small cups of hot chocolate at home with pantry ingredients and compare your favorites. Keep optional ingredients within $5 total.", "winter", 5, [...creative, ...relaxed]),
+  make("winterpuzzle", "Winter puzzle afternoon at home", "Work on a puzzle you already own at home while listening to winter music.", "winter", 0, relaxed, 120),
+  make("wintercards", "Winter greeting cards at home", "Design winter greeting cards at home with scrap paper and drawing supplies you already own.", "winter", 0, creative),
+  make("wintersoup", "Winter soup cooking at home", "Make a warming winter soup together at home using pantry ingredients, with an $8 total ingredient budget.", "winter", 8, [...creative, ...relaxed]),
+  make("wintertrivia", "Winter trivia night at home", "Write winter-themed trivia questions at home and take turns hosting a friendly quiz.", "winter", 0, [...creative, ...relaxed]),
+  make("winterstory", "Winter story writing at home", "Take turns adding sentences to a snowy adventure story at home and illustrate your favorite scene.", "winter", 0, [...creative, ...relaxed]),
+  make("wintermusic", "Winter playlist night at home", "Choose winter songs from music you already have access to at home and create a shared playlist.", "winter", 0, relaxed),
+  make("wintercookies", "Winter cookie decorating at home", "Decorate winter-shaped cookies at home with ingredients on hand, keeping optional extras within $5 total.", "winter", 5, [...creative, ...relaxed]),
   make("lights", "Christmas lights drive", "With a licensed driver and permission, drive through public streets in your own city to see neighborhood Christmas lights. No tickets; budget up to $8 total for fuel.", "winter", 8, [...relaxed, "Adventurous & thrilling"], 60, false, "Outdoor"),
   make("pumpkin", "Pumpkin carving at home", "Decorate or carve a pumpkin at home with appropriate adult supervision and supplies on hand; budget up to $8 total for materials.", "fall", 8, creative),
   make("leaves", "Autumn leaf art at home", "Create autumn leaf patterns at home using paper, crayons, and supplies you already have.", "fall", 0, creative),
   make("fallmovie", "Autumn movie night at home", "Choose an age-appropriate autumn movie and enjoy homemade snacks at home.", "fall", 0, relaxed, 120),
+  make("fallapples", "Autumn apple tasting at home", "Compare apple slices with homemade dips at home using ingredients on hand, within $5 total.", "fall", 5, [...creative, ...relaxed]),
+  make("fallstory", "Autumn story writing at home", "Write and illustrate a cozy autumn adventure together at home with paper you already own.", "fall", 0, [...creative, ...relaxed]),
+  make("fallcookies", "Autumn spice cookies at home", "Bake autumn spice cookies at home using pantry ingredients, within a $5 total budget.", "fall", 5, [...creative, ...relaxed]),
+  make("fallpuzzle", "Autumn puzzle afternoon at home", "Complete a puzzle you already own at home with an autumn playlist in the background.", "fall", 0, relaxed, 120),
+  make("fallcards", "Autumn gratitude cards at home", "Make autumn gratitude cards at home using spare paper and drawing supplies.", "fall", 0, creative),
+  make("falltrivia", "Autumn trivia at home", "Create a friendly autumn-themed quiz at home and take turns answering each other's questions.", "fall", 0, [...creative, ...relaxed]),
+  make("fallmusic", "Autumn playlist at home", "Build an autumn playlist together at home from music you already have access to.", "fall", 0, relaxed),
+  make("fallsoup", "Autumn soup cooking at home", "Prepare an autumn soup together at home with ingredients on hand, within an $8 total budget.", "fall", 8, [...creative, ...relaxed]),
+  make("fallcollage", "Autumn paper collage at home", "Make an autumn landscape collage at home from scrap paper you already have.", "fall", 0, creative),
   make("pumpkinbuy", "Pumpkin buying", "Look for a pumpkin stand in your own city and choose a small pumpkin within a $10 total budget. Check availability before leaving.", "fall", 10, [...creative, ...relaxed], 60, false, "Outdoor"),
   make("springcraft", "Spring blossom crafts at home", "Make colorful paper blossoms at home with supplies you already own.", "spring", 0, creative),
   make("seeds", "Spring seed planting at home", "Plant seeds in reused containers at home, budgeting up to $5 total for supplies.", "spring", 5, [...creative, ...relaxed]),
   make("springpicnic", "Spring backyard picnic at home", "Enjoy a spring picnic in your own backyard with food already at home.", "spring", 0, relaxed, 60, true, "Outdoor"),
+  make("springpaint", "Spring watercolor afternoon at home", "Paint spring landscapes at home using art supplies you already own.", "spring", 0, creative),
+  make("springfruit", "Spring fruit salad at home", "Prepare a spring fruit salad together at home with ingredients on hand, within $5 total.", "spring", 5, [...creative, ...relaxed]),
+  make("springcards", "Spring greeting cards at home", "Draw spring-themed greeting cards at home with spare paper and pencils.", "spring", 0, creative),
+  make("springstory", "Spring story writing at home", "Write a spring garden adventure together at home and illustrate the characters.", "spring", 0, [...creative, ...relaxed]),
+  make("springmusic", "Spring playlist at home", "Create a spring playlist at home using music you already have access to.", "spring", 0, relaxed),
+  make("springtrivia", "Spring nature trivia at home", "Make a spring nature quiz at home and take turns testing each other's knowledge.", "spring", 0, [...creative, ...relaxed]),
+  make("springcookies", "Spring cookie decorating at home", "Decorate spring flower cookies at home with ingredients on hand, within $5 total.", "spring", 5, [...creative, ...relaxed]),
+  make("springpuzzle", "Spring puzzle afternoon at home", "Complete a puzzle you already own at home while listening to spring music.", "spring", 0, relaxed, 120),
+  make("springcollage", "Spring garden collage at home", "Create an imaginary spring garden at home from scrap paper and drawings.", "spring", 0, creative),
   make("springwalk", "Spring blossom walk", "Take a free walk along public paths in your own city to look for spring blossoms.", "spring", 0, [...relaxed, "Adventurous & thrilling"], 60, false, "Outdoor"),
   make("summercraft", "Summer postcard crafts at home", "Draw sunny summer postcards at home with paper and art supplies you already own.", "summer", 0, creative),
   make("summerpicnic", "Summer backyard picnic at home", "Share a summer picnic in your own backyard using food already in the pantry.", "summer", 0, relaxed, 60, true, "Outdoor"),
   make("popsicles", "Summer popsicle making at home", "Make fruit popsicles at home with ingredients on hand, budgeting up to $5 total for extras. Allow extra freezing time.", "summer", 5, [...creative, ...relaxed]),
+  make("summerlemonade", "Summer lemonade tasting at home", "Mix small batches of lemonade together at home with ingredients on hand, within $5 total.", "summer", 5, [...creative, ...relaxed]),
+  make("summerpaint", "Summer landscape painting at home", "Paint sunny summer scenes at home using art supplies you already own.", "summer", 0, creative),
+  make("summerstory", "Summer adventure writing at home", "Write and illustrate an imaginary summer adventure together at home.", "summer", 0, [...creative, ...relaxed]),
+  make("summermusic", "Summer playlist at home", "Create a summer playlist at home from music you already have access to.", "summer", 0, relaxed),
+  make("summertrivia", "Summer trivia at home", "Write summer-themed trivia questions at home and host a friendly quiz together.", "summer", 0, [...creative, ...relaxed]),
+  make("summerfruit", "Summer fruit salad at home", "Make a summer fruit salad together at home with ingredients on hand, within $5 total.", "summer", 5, [...creative, ...relaxed]),
+  make("summercollage", "Summer memory collage at home", "Create a summer memory collage at home using drawings and paper you already own.", "summer", 0, creative),
+  make("summerpuzzle", "Summer puzzle afternoon at home", "Work on a puzzle you already own at home with a summer playlist in the background.", "summer", 0, relaxed, 120),
+  make("summercookies", "Summer cookie decorating at home", "Decorate sunshine-shaped cookies at home using ingredients on hand, within $5 total.", "summer", 5, [...creative, ...relaxed]),
   make("summerwalk", "Summer evening walk", "Take a free early-evening walk along public paths in your own city, with permission and weather-appropriate plans.", "summer", 0, [...relaxed, "Adventurous & thrilling"], 60, false, "Outdoor"),
 ];
 
@@ -98,12 +135,29 @@ export function matchingActivities(filters: OptionFilters, season: Season): Acti
   });
 }
 
+/** Most recent first; bounded independently from venue history. */
+export function recentActivityIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const known = new Set(DATE_ACTIVITIES.map(option => option.id));
+  return [...new Set(value.filter((id): id is string => typeof id === "string" && known.has(id)))].slice(0, DATE_ACTIVITIES.length);
+}
+
+/** Choose the set before AI: fresh first, then only the least recently shown. */
+export function selectVariedActivities(eligible: ActivityOption[], recentValue: unknown, random = Math.random): ActivityOption[] {
+  const recent = recentActivityIds(recentValue);
+  const unique = [...new Map(eligible.map(option => [option.id, option])).values()];
+  const fresh = shuffleVenues(unique.filter(option => !recent.includes(option.id)), random);
+  const repeats = unique.filter(option => recent.includes(option.id))
+    .sort((a, b) => recent.indexOf(b.id) - recent.indexOf(a.id));
+  return [...fresh.slice(0, 3), ...repeats.slice(0, Math.max(0, 3 - fresh.length))];
+}
+
 export function materializeActivity(idea: ActivityOption, city: string) {
   const title = idea.at_home ? idea.title : `${idea.title} in ${city}`;
   return { title, description: idea.at_home ? idea.description : `${idea.description} Location: ${city}.`,
     estimated_cost: idea.cost === 0 ? "Free (supplies on hand)" : `Up to $${idea.cost} total`,
     duration: `${idea.minutes / 60} ${idea.minutes === 60 ? "hour" : "hours"}`, vibe: idea.styles.includes("Creative & artistic") ? "Creative" : "Relaxed",
-    at_home: idea.at_home, season: idea.season, venue_name: null,
+    activity_id: idea.id, at_home: idea.at_home, season: idea.season, venue_name: null,
     distance_miles: idea.at_home ? "0 miles" : "", fallback: !idea.at_home,
   };
 }

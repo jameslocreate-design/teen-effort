@@ -1,5 +1,5 @@
 # Project Architecture Rules
-- Date Options use a shared, server-filtered activity catalog with trusted local-date seasons; AI can select only eligible catalog IDs, so at-home/seasonal constraints cannot be relaxed by generated prose. Preserve tags through saved, roulette, vote, and calendar transfers.
+- Date Options use a shared, server-filtered activity catalog with trusted local-date seasons and account-scoped device activity-ID history; select fresh activities before AI and reuse only the oldest when needed, so prose cannot relax filters or cause repeated picks. Preserve tags through saved, roulette, vote, and calendar transfers.
 - Defer Apple auth hydration outside the auth callback until first-name persistence is attempted; keep account-scoped pending names for retries without signing out, and retain profiles.name/display_name compatibility so Apple onboarding asks only for birthday.
 - Native Apple refresh tokens are service-role-only and bound to a verified Apple subject; revoke before destructive deletion and retain the token until cleanup succeeds so failures can be retried without losing revocation credentials.
 

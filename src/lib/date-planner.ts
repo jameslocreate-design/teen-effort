@@ -1,10 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrentCoords } from "@/lib/geo";
 import { recentVenueNames } from "../../supabase/functions/_shared/venue-variety";
-import type { Season } from "../../supabase/functions/_shared/date-options";
+import { DATE_ACTIVITIES, recentActivityIds, type Season } from "../../supabase/functions/_shared/date-options";
 import { format } from "date-fns";
 
 export interface DateIdea {
+  activity_id?: string;
   title: string;
   description: string;
   estimated_cost: string;
@@ -90,6 +91,9 @@ export async function generateDateIdeas(filters: DateFilters): Promise<DateIdea[
   const RECENT_KEY = `te_recent_venues:${session?.user.id ?? "signed-out"}`;
   let recentVenues: string[] = [];
   try { recentVenues = recentVenueNames(JSON.parse(localStorage.getItem(RECENT_KEY) || "[]")); } catch { /* ignore */ }
+  const ACTIVITY_KEY = `te_recent_activities:${session?.user.id ?? "signed-out"}`;
+  let recentActivities: string[] = [];
+  try { recentActivities = recentActivityIds(JSON.parse(localStorage.getItem(ACTIVITY_KEY) || "[]")); } catch { /* ignore */ }
 
   const resp = await fetch(API_URL, {
     method: "POST",
@@ -97,7 +101,7 @@ export async function generateDateIdeas(filters: DateFilters): Promise<DateIdea[
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ ...filters, includeEating, city, recentVenues, localDate: format(new Date(), "yyyy-MM-dd") }),
+    body: JSON.stringify({ ...filters, includeEating, city, recentVenues, recentActivities, localDate: format(new Date(), "yyyy-MM-dd") }),
   });
 
   if (!resp.ok) {
@@ -114,5 +118,9 @@ export async function generateDateIdeas(filters: DateFilters): Promise<DateIdea[
     const names = ideas.map((idea) => idea.venue_name).filter((name): name is string => typeof name === "string");
     localStorage.setItem(RECENT_KEY, JSON.stringify(recentVenueNames([...names, ...recentVenues])));
   } catch { /* ignore */ }
+  try {
+    const ids = ideas.map(idea => idea.activity_id ?? DATE_ACTIVITIES.find(option => option.title === idea.title)?.id);
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(recentActivityIds([...ids, ...recentActivities])));
+  } catch { /* history is best-effort when device storage is unavailable */ }
   return ideas;
 }

@@ -1,6 +1,6 @@
 import { streamChatCompletion } from "npm:@lovable.dev/ai-gateway@0.1.19";
 import type {} from "../_shared/ai-gateway/models.d.ts";
-import { currentSeason, trustedLocalDate, matchingActivities, materializeActivity, dateTags } from "../_shared/date-options.ts";
+import { currentSeason, trustedLocalDate, matchingActivities, selectVariedActivities, materializeActivity, dateTags } from "../_shared/date-options.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { checkAndIncrementUsage } from "../_shared/usage-limits.ts";
 import { buildVenueSearchUrl } from "../_shared/venue-links.ts";
@@ -265,6 +265,7 @@ serve(async (req) => {
     const constrained = selectedOptions.length > 0;
     const season = currentSeason(trustedLocalDate(body.localDate));
     const eligible = constrained ? matchingActivities({ ...body, dateOptions: selectedOptions }, season) : [];
+    const selectedActivities = selectVariedActivities(eligible, body.recentActivities);
     if (constrained && eligible.length === 0) {
       return new Response(JSON.stringify({ ideas: [], empty_reason: "no_matching_filters" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -411,7 +412,7 @@ Select up to 3 different activities from this already-filtered catalog. The curr
 ${atHome ? "At Home is mandatory: no travel, venues, tickets, shopping, or leaving the residence." : "Activities outside home must stay in the user's city."}
 Respect all selected filters. Never substitute a different activity. Output ONLY a JSON array of objects with activity_id.
 Preferences: ${sanitizeUserText(JSON.stringify({ cost: body.cost, location: body.location, activity: body.activity, mood: body.mood, cuisine: body.cuisine, timeRange: body.timeRange }), 1500)}
-Catalog: ${JSON.stringify(eligible)}
+Catalog: ${JSON.stringify(selectedActivities)}
 Example format: [{"activity_id":"games"}]` : venuePrompt;
 
     const callAI = async (extra: string): Promise<string> => {
@@ -433,7 +434,7 @@ Example format: [{"activity_id":"games"}]` : venuePrompt;
     const enrich = async (idea: any) => {
       if (!idea || typeof idea !== "object") return null;
       if (constrained) {
-        const option = eligible.find(option => option.id === idea.activity_id);
+        const option = selectedActivities.find(option => option.id === idea.activity_id);
         if (!option || (!option.at_home && !cityLabel)) return null;
         const result = materializeActivity(option, cityLabel);
         return option.at_home ? result : { ...result, url: buildVenueSearchUrl(option.title, cityLabel) };
@@ -495,7 +496,7 @@ Example format: [{"activity_id":"games"}]` : venuePrompt;
     // Fallback: keep only safe ideas, fill the rest with wholesome defaults. Never return failed output.
     if (ideas.length === 0) {
       if (constrained) {
-        ideas = (await Promise.all(shuffle(eligible).map(option => enrich({ activity_id: option.id })))).filter(idea => idea && isSafe(idea, ignore)).slice(0, 3);
+        ideas = (await Promise.all(selectedActivities.map(option => enrich({ activity_id: option.id })))).filter(idea => idea && isSafe(idea, ignore)).slice(0, 3);
       } else if (cityFallback) {
         // Static same-city activity ideas — no business names, only the user's
         // city. Rotate through a larger pool so repeat generations differ.
