@@ -33,6 +33,7 @@ describe("Smart Recommendations persistence", () => {
       user_id: "current-user", title: idea.title, description: idea.description,
       estimated_cost: "$20", duration: "2 hours", vibe: "Creative", distance_miles: "3",
       yelp_url: idea.url, yelp_rating: 4.5, yelp_review_count: 120,
+      at_home: false, season: "year_round",
     }));
   });
 
@@ -46,6 +47,7 @@ describe("Smart Recommendations persistence", () => {
       partner_link_id: "partner-link", added_by: "current-user", date: "2026-10-20", event_time: "18:30",
       title: idea.title, description: idea.description, estimated_cost: "$20", duration: "2 hours", vibe: "Creative",
       yelp_url: idea.url, yelp_rating: 4.5, yelp_review_count: 120,
+      at_home: false, season: "year_round",
     }));
   });
 });
