@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentSeason, trustedLocalDate, matchingActivities, materializeActivity, DATE_ACTIVITIES, dateTags } from "../../supabase/functions/_shared/date-options";
+import { currentSeason, trustedLocalDate, matchingActivities, selectVariedActivities, recentActivityIds, materializeActivity, DATE_ACTIVITIES, dateTags } from "../../supabase/functions/_shared/date-options";
 import { isSafe } from "../../supabase/functions/_shared/content-safety";
 
 describe("current seasonal dates", () => {
@@ -49,6 +49,25 @@ describe("combinable date filters", () => {
   });
   it("every catalog activity is wholesome for ages 13+", () => {
     for (const idea of DATE_ACTIVITIES) expect(isSafe(materializeActivity(idea, "Columbus, Ohio"))).toBe(true);
+  });
+  it("avoids repeating seasonal at-home ideas across consecutive generations in every season", () => {
+    for (const season of ["winter", "spring", "summer", "fall"] as const) {
+      const eligible = matchingActivities({ dateOptions: ["at_home", "seasonal"] }, season);
+      expect(eligible.length).toBeGreaterThanOrEqual(12);
+      let history: string[] = [];
+      const seen = new Set<string>();
+      for (let round = 0; round < 4; round++) {
+        const batch = selectVariedActivities(eligible, history, () => 0.25);
+        expect(batch).toHaveLength(3);
+        for (const idea of batch) {
+          expect(seen.has(idea.id)).toBe(false);
+          seen.add(idea.id);
+        }
+        history = recentActivityIds([...batch.map(i => i.id), ...history]);
+      }
+      const fifth = selectVariedActivities(eligible, history, () => 0.25);
+      expect(fifth.map(i => i.id).every(id => !history.slice(0, 3).includes(id))).toBe(true);
+    }
   });
   it("tags legacy dates conservatively without classifying venue movie nights as home", () => {
     expect(dateTags("Movie night at home")).toEqual({ at_home: true, season: "year_round" });

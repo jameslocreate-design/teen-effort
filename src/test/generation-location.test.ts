@@ -56,4 +56,15 @@ describe("fresh privacy-aware date generation", () => {
     await generateDateIdeas(filters);
     expect(JSON.parse(mocks.fetch.mock.calls[1][1].body).recentVenues).toEqual([]);
   });
+  it("remembers recent seasonal at-home activities per account on consecutive generations", async () => {
+    localStorage.setItem("te_recent_activities:other-user", JSON.stringify(["gingerbread"]));
+    mocks.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ ideas: [{ activity_id: "gingerbread", title: "Gingerbread house building at home", venue_name: null }] }),
+    });
+    await generateDateIdeas({ ...filters, dateOptions: ["at_home", "seasonal"] });
+    expect(JSON.parse(mocks.fetch.mock.calls[0][1].body).recentActivities).toEqual([]);
+    await generateDateIdeas({ ...filters, dateOptions: ["at_home", "seasonal"] });
+    expect(JSON.parse(mocks.fetch.mock.calls[1][1].body).recentActivities).toEqual(["gingerbread"]);
+  });
 });

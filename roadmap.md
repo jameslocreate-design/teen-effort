@@ -29,7 +29,7 @@
 - [ ] Verify a real planned-date checklist end-to-end — requesting user's account has no accepted partner link/calendar dates.
 - [ ] Verify successful live nearby suggestions — Google Maps live verification requires an authorized deployed origin.
 # At Home and Seasonal date filters
-- [ ] Fix repeated seasonal at-home ideas with a larger catalog and recent-activity exclusion; test and deploy.
+- [x] Fix repeated seasonal at-home ideas with a larger catalog and recent-activity exclusion; tested (32 unit tests + 2 live consecutive rounds, 6/6 unique) and deployed.
 - [x] Add combinable filters, season-aware server validation, and friendly empty results.
 - [x] Persist and backfill date tags across saved ideas, roulette, votes, and calendar.
 - [x] Pass 35 targeted tests; verify signed-in combined generation/save/readback and empty results, phone/desktop layouts; deploy date generation.

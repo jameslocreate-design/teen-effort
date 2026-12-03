@@ -265,7 +265,6 @@ serve(async (req) => {
     const constrained = selectedOptions.length > 0;
     const season = currentSeason(trustedLocalDate(body.localDate));
     const eligible = constrained ? matchingActivities({ ...body, dateOptions: selectedOptions }, season) : [];
-    const selectedActivities = selectVariedActivities(eligible, body.recentActivities);
     if (constrained && eligible.length === 0) {
       return new Response(JSON.stringify({ ideas: [], empty_reason: "no_matching_filters" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -351,6 +350,9 @@ serve(async (req) => {
     // this device was recently shown so the same spot doesn't repeat each time.
     const inRange = venues.filter(venue => validCoordinates(venue.lat, venue.lon) && withinRadius(venue.distance_miles, radiusMeters));
     const topVenues = selectVariedVenues(inRange, body.recentVenues);
+    const selectedActivities = constrained
+      ? selectVariedActivities(eligible.filter(option => option.at_home || cityLabel), body.recentActivities)
+      : [];
     // Same-city fallback: when no live venue data is available but we know the
     // user's city, the AI suggests activity types in THAT city only — never a
     // different city — and each idea links to a Google Maps search there.
@@ -488,7 +490,7 @@ Example format: [{"activity_id":"games"}]` : venuePrompt;
       const enriched = (await Promise.all(parsed.slice(0, 3).map(enrich))).filter((idea) => idea !== null);
       // Fallback ideas share venue_name null — dedupe those by title instead
       const unique = enriched.filter((idea, index) => enriched.findIndex(other => (other.venue_name ?? other.title) === (idea.venue_name ?? idea.title)) === index);
-      const expected = constrained ? Math.min(3, eligible.filter(option => option.at_home || cityLabel).length) : cityFallback ? 3 : Math.min(3, topVenues.length);
+      const expected = constrained ? selectedActivities.length : cityFallback ? 3 : Math.min(3, topVenues.length);
       if (unique.length === expected && isSafe(parsed, ignore) && isSafe(unique, ignore)) { ideas = unique; break; }
       console.warn(`Safety check failed (attempt ${attempt + 1}):`, findMatureTerms(enriched, ignore).join(", "));
     }
